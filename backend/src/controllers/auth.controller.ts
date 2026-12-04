@@ -116,13 +116,49 @@ export const loginUser = async (req: Request, res: Response) => {
     if (!user) {
       return res.status(401).json({ message: 'Credenciales invalidas' });
     }
+    // Verificar si la cuenta está bloqueada
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      const remainingTime = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000); // tiempo restante en minutos
+      return res.status(429).json({ message: `Cuenta bloqueada. Intente de nuevo en ${remainingTime} minutos.` });
+    }
 
     const isValidPassword = await bcrypt.compare(password, user.password);
+    let failedLoginAttempts = user.failedLoginAttempts ?? 0;
+
+    // Si la cuenta estaba bloqueada pero el tiempo de bloqueo ha pasado, restablecer los intentos fallidos y desbloquear la cuenta
+    if (user.lockedUntil && user.lockedUntil <= new Date()) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        }
+      });
+      failedLoginAttempts = 0; // Reiniciar los intentos fallidos
+    }
 
     if (!isValidPassword) {
+      const updatedFailedAttempts = failedLoginAttempts + 1;
+      const lockedUntil = new Date(Date.now() + 15 * 60 * 1000 ); // 15 minutos de bloqueo
+      const shouldLockAccount = updatedFailedAttempts >= 5;
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginAttempts: updatedFailedAttempts,
+          ...shouldLockAccount && { lockedUntil: lockedUntil },
+        }
+      })
+
       return res.status(401).json({ message: 'Credenciales invalidas' });
     }
-    
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      }
+    });
+
     const token = jwt.sign({ id: user.id }, JWT_SECRET, { expiresIn: '1h' });
     res.cookie('token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 60 * 60 * 1000 });
     
