@@ -10,9 +10,10 @@ import { JWT_SECRET } from '../lib/config.ts';
 
 export const registerUser = async (req: Request, res: Response) => {
   try {
-    const { firstName, lastName, email, phone, password } = req.body;
+    const ojectKeys = req.body ?? {};
+    const { firstName, lastName, email, phone, password } = ojectKeys;
 
-    const errors = validateRegistration(req.body);
+    const errors = validateRegistration(ojectKeys);
     if (errors.length > 0) {
       return res.status(400).json({ message: 'Errores de validación', errors });
     }
@@ -94,4 +95,87 @@ export const validateRegistration = (body: Record<string, unknown>): string[] =>
   }
 
   return errors;
+}
+
+export const loginUser = async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body ?? {};
+
+    if (typeof email !== 'string' || typeof password !== 'string') {
+      return res.status(400).json({ message: 'Email y contraseña son requeridos' });
+    }
+
+    const emailTrimmed = email.trim().toLowerCase();
+    
+    const user = await prisma.user.findUnique({
+      where: {
+        email: emailTrimmed,
+      }
+    });
+
+    if (!user) {
+      return res.status(401).json({ message: 'Credenciales invalidas' });
+    }
+    // Verificar si la cuenta está bloqueada
+    if (user.lockedUntil && user.lockedUntil > new Date()) {
+      const remainingTime = Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000); // tiempo restante en minutos
+      return res.status(429).json({ message: `Cuenta bloqueada. Intente de nuevo en ${remainingTime} minutos.` });
+    }
+
+    const isValidPassword = await bcrypt.compare(password, user.password);
+    let failedLoginAttempts = user.failedLoginAttempts ?? 0;
+
+    // Si la cuenta estaba bloqueada pero el tiempo de bloqueo ha pasado, restablecer los intentos fallidos y desbloquear la cuenta
+    if (user.lockedUntil && user.lockedUntil <= new Date()) {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        }
+      });
+      failedLoginAttempts = 0; // Reiniciar los intentos fallidos
+    }
+
+    if (!isValidPassword) {
+      const updatedFailedAttempts = failedLoginAttempts + 1;
+      const lockedUntil = new Date(Date.now() + 15 * 60 * 1000 ); // 15 minutos de bloqueo
+      const shouldLockAccount = updatedFailedAttempts >= 5;
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginAttempts: updatedFailedAttempts,
+          ...shouldLockAccount && { lockedUntil: lockedUntil },
+        }
+      })
+
+      return res.status(401).json({ message: 'Credenciales invalidas' });
+    }
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      }
+    });
+
+    const token = jwt.sign({ id: user.id }, JWT_SECRET, { expiresIn: '1h' });
+    res.cookie('token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', maxAge: 60 * 60 * 1000 });
+    
+    res.status(200).json({ 
+      message: 'Inicio de sesion exitoso', 
+      user: {
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+      }
+    });
+
+  } catch (err) {
+    console.error('Error al iniciar sesion:', err);
+    res.status(500).json({ message: 'Error al iniciar sesion' });
+  }
 }
