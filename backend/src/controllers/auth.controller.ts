@@ -179,3 +179,41 @@ export const loginUser = async (req: Request, res: Response) => {
     res.status(500).json({ message: 'Error al iniciar sesion' });
   }
 }
+
+export const getMe = async (req: Request, res: Response) => {
+  const { id } = req.user ?? {};
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        role: true,
+      }
+    });
+    
+    if (!user) {
+      return res.status(401).json({ message: 'Usuario no encontrado' });
+    }
+
+    res.status(200).json({
+      message: 'Datos del usuario obtenidos exitosamente',
+      user: {
+        id: user.id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+      }
+
+    });
+
+  } catch (err) {
+    console.error('Error al obtener los datos del usuario:', err);
+    res.status(500).json({ message: 'Error al obtener los datos del usuario' });
+  }
+}
