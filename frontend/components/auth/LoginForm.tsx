@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import Link from 'next/link';
 
 interface FormData {
   email: string;
@@ -95,6 +96,7 @@ const LoginForm = () => {
             {error}
           </p>
         )}
+
         <button
           type='submit'
           className='transition-colors duration-300 ease-in-out bg-primario hover:bg-primario-hover text-white font-semibold py-2 rounded-md'
@@ -102,6 +104,10 @@ const LoginForm = () => {
         >
           {isLoading ? 'Ingresando...' : 'Iniciar sesión'}
         </button>
+
+        <Link href='/register' className='text-primario hover:text-primario-hover'>
+          ¿No tienes una cuenta? Regístrate
+        </Link>
       </form>
     </div>
   );
