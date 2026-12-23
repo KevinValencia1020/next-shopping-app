@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ShoppingCart, Menu } from 'lucide-react';
+import AccountNav from './AccountNav';
 
 interface Category {
   name: string;
@@ -44,9 +45,7 @@ const Header = () => {
         </div>
 
         <nav aria-label='cuenta' className='lg:flex items-center gap-4 hidden justify-between'>
-          <Link href='/login' className='text-white hover:text-gray-300 font-semibold transition-colors duration-300 ease-in-out'>
-            Hola, identifícate
-          </Link>
+          <AccountNav />
 
           <Link href='/orders' className='text-white hover:text-gray-300 font-semibold transition-colors duration-300 ease-in-out'>
             Mis Pedidos

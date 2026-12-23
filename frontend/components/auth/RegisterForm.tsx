@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { CircleCheckBig } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
 
 interface RegisterFormData {
   firstName: string;
@@ -22,6 +23,7 @@ const RegisterForm = () => {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [success, setSuccess] = useState<boolean>(false);
+  const { login } = useAuth();
   const router = useRouter();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -55,6 +57,7 @@ const RegisterForm = () => {
       }
 
       setSuccess(true);
+      login(data.user);
       setTimeout(() => {
         router.replace('/');
       }, 3000);
