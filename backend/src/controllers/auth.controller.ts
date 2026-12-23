@@ -10,10 +10,10 @@ import { JWT_SECRET } from '../lib/config.ts';
 
 export const registerUser = async (req: Request, res: Response) => {
   try {
-    const ojectKeys = req.body ?? {};
-    const { firstName, lastName, email, phone, password } = ojectKeys;
+    const objectKeys = req.body ?? {};
+    const { firstName, lastName, email, phone, password } = objectKeys;
 
-    const errors = validateRegistration(ojectKeys);
+    const errors = validateRegistration(objectKeys);
     if (errors.length > 0) {
       return res.status(400).json({ message: 'Errores de validación', errors });
     }
@@ -48,6 +48,7 @@ export const registerUser = async (req: Request, res: Response) => {
         lastName: true,
         email: true,
         phone: true,
+        role: true,
       }
     });
     
