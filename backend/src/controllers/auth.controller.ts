@@ -218,3 +218,17 @@ export const getMe = async (req: Request, res: Response) => {
     res.status(500).json({ message: 'Error al obtener los datos del usuario' });
   }
 }
+
+export const logoutUser = (_req: Request, res: Response) => {
+  try {
+    res.clearCookie('token', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production'
+    });
+
+    res.status(200).json({ message: 'Cierre de sesión exitoso!' });
+  } catch (err) {
+    console.error('Error al cerrar sesión: ', err);
+    res.status(500).json({ message: 'Error al cerrar sesión' });
+  }
+}

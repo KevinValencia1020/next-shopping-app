@@ -4,11 +4,12 @@
  */
 import { Router } from "express";
 import { verificarJWT } from "../middlewares/auth.middleware.ts";
-import { registerUser, loginUser, getMe } from "../controllers/auth.controller.ts";
+import { registerUser, loginUser, getMe, logoutUser } from "../controllers/auth.controller.ts";
 
 const router = Router();
 router.post('/registro', registerUser);
 router.post('/login', loginUser);
 router.get('/me', verificarJWT, getMe);
+router.post('/logout', logoutUser);
 
 export default router;
